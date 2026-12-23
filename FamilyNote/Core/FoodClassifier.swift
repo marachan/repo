@@ -2,13 +2,13 @@ import Foundation
 
 enum FoodClassifier {
     /// 手で直した分類 → 単語の辞書の順に調べる。わからなければ nil。
-    static func classify(_ name: String, learned: [String: Category]) -> Category? {
+    static func classify(_ name: String, learned: [String: FoodCategory]) -> FoodCategory? {
         let key = key(for: name)
         if let category = learned[key] { return category }
 
         // 「牛乳」が「牛」に当たらないよう最も長い単語を選ぶ。
         // 同じ長さなら「塩鮭」のように後ろの単語が品目を表すので、後ろを選ぶ。
-        var best: (length: Int, end: Int, category: Category)?
+        var best: (length: Int, end: Int, category: FoodCategory)?
         for (word, category) in dictionary {
             guard let range = key.range(of: word, options: .backwards) else { continue }
             let end = key.distance(from: key.startIndex, to: range.upperBound)
@@ -33,11 +33,11 @@ enum FoodClassifier {
         return String(scalars)
     }
 
-    private static let dictionary: [(String, Category)] = words.flatMap { category, text in
+    private static let dictionary: [(String, FoodCategory)] = words.flatMap { category, text in
         text.split(whereSeparator: \.isWhitespace).map { (key(for: String($0)), category) }
     }
 
-    private static let words: [(Category, String)] = [
+    private static let words: [(FoodCategory, String)] = [
         (.meat, """
             肉 牛 豚 鶏 鳥 若鶏 ひき肉 挽肉 合挽 ミンチ こま切 小間 切落し 切り落とし バラ ロース ヒレ もも肉 鶏もも 豚もも 牛もも
             むね ムネ肉 ささみ 手羽 手羽先 手羽元 レバー ホルモン カルビ ハラミ 牛タン ステーキ すき焼 しゃぶしゃぶ ラム マトン チキン

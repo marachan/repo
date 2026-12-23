@@ -16,7 +16,7 @@ final class CoreTests: XCTestCase {
         ReceiptParser.parse(rows: text.components(separatedBy: "\n"), now: day(2026, 12, 23), calendar: calendar)
     }
 
-    private func item(_ name: String, _ amount: Int, _ category: Category) -> LineItem {
+    private func item(_ name: String, _ amount: Int, _ category: FoodCategory) -> LineItem {
         LineItem(name: name, amount: amount, category: category)
     }
 
@@ -88,7 +88,7 @@ final class CoreTests: XCTestCase {
     // MARK: 分類
 
     func testClassifier() {
-        let expected: [(String, Category?)] = [
+        let expected: [(String, FoodCategory?)] = [
             ("おいしい牛乳", .dairy), ("国産豚こま", .meat), ("ﾜｶﾄﾞﾘﾓﾓ 若鶏", .meat), ("塩鮭切身", .fish), ("きぬ豆腐", .soy),
             ("ﾊﾞﾀｰﾛｰﾙ", .staple), ("トマトケチャップ", .seasoning), ("ミニトマト", .vegetable), ("ポテトチップス", .snack),
             ("アイスコーヒー", .drink), ("水菜", .vegetable), ("豆乳", .soy), ("たまご10個", .dairy), ("タマゴ L", .dairy),
@@ -100,7 +100,7 @@ final class CoreTests: XCTestCase {
     }
 
     func testLearnedCategoryWinsAcrossWidths() {
-        let learned = [FoodClassifier.key(for: "ﾄｸｾﾝ ｷﾞｭｳﾆｭｳ"): Category.drink]
+        let learned = [FoodClassifier.key(for: "ﾄｸｾﾝ ｷﾞｭｳﾆｭｳ"): FoodCategory.drink]
         XCTAssertEqual(FoodClassifier.classify("トクセンギュウニュウ", learned: learned), .drink)
     }
 

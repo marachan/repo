@@ -32,7 +32,7 @@ struct ReceiptEditor: View {
                                 AmountField(title: nil, amount: $item.amount).frame(width: 90)
                             }
                             Picker("分類", selection: $item.category) {
-                                ForEach(Category.allCases) { Text($0.label).tag($0) }
+                                ForEach(FoodCategory.allCases) { Text($0.label).tag($0) }
                             }
                             .font(.footnote)
                         }

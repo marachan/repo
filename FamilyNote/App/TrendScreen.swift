@@ -3,7 +3,7 @@ import SwiftUI
 
 struct TrendScreen: View {
     @Environment(AppModel.self) private var model
-    @State private var category: Category?
+    @State private var category: FoodCategory?
     @State private var weekCount = 8
     @State private var selectedLabel: String?
 
@@ -36,8 +36,8 @@ struct TrendScreen: View {
                     }
                     .pickerStyle(.segmented)
                     Picker("分類", selection: $category) {
-                        Text("すべて").tag(Category?.none)
-                        ForEach(Category.allCases) { Text($0.label).tag(Category?.some($0)) }
+                        Text("すべて").tag(FoodCategory?.none)
+                        ForEach(FoodCategory.allCases) { Text($0.label).tag(FoodCategory?.some($0)) }
                     }
                 }
                 Section {
@@ -105,7 +105,7 @@ struct TrendScreen: View {
     }
 
     private func averageByCategory(_ weeks: [WeekSummary]) -> [(name: String, amount: Int)] {
-        Category.allCases.compactMap { category in
+        FoodCategory.allCases.compactMap { category in
             let sum = weeks.reduce(0) { $0 + ($1.byCategory[category] ?? 0) }
             return sum > 0 ? (category.label, sum / weeks.count) : nil
         }

@@ -1,6 +1,6 @@
 import Foundation
 
-enum Category: String, Codable, CaseIterable, Identifiable {
+enum FoodCategory: String, Codable, CaseIterable, Identifiable {
     case meat, fish, vegetable, dairy, staple, soy, deli, seasoning, snack, drink, daily, other
 
     var id: String { rawValue }
@@ -27,7 +27,7 @@ struct LineItem: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
     var amount: Int
-    var category: Category
+    var category: FoodCategory
 }
 
 struct Receipt: Codable, Identifiable, Equatable {
@@ -42,13 +42,13 @@ struct Receipt: Codable, Identifiable, Equatable {
 
     /// 分類ごとの金額。合計は必ず total と一致する。
     /// 税抜き表示の店では差額(税)を金額に応じて割り振り、税では説明できない読み落としは「その他」に入れる。
-    var amountsByCategory: [Category: Int] {
+    var amountsByCategory: [FoodCategory: Int] {
         let sum = itemsSum
         guard sum > 0, total > 0 else { return total > 0 ? [.other: total] : [:] }
         let looksComplete = Double(total) <= Double(sum) * 1.1 + 2
         let covered = looksComplete ? total : Int(Double(sum) * 1.08)
 
-        var raw: [Category: Int] = [:]
+        var raw: [FoodCategory: Int] = [:]
         for item in items { raw[item.category, default: 0] += item.amount }
         var result = raw.mapValues { covered * $0 / sum }
         // 端数は最も大きい分類に足す。
@@ -92,7 +92,7 @@ struct AppData: Codable, Equatable {
     var receipts: [Receipt] = []
     var shopping: [ShoppingItem] = []
     /// 手で直した分類。次に同じ商品を読んだときに使う。
-    var learned: [String: Category] = [:]
+    var learned: [String: FoodCategory] = [:]
 
     init() {}
 
@@ -102,6 +102,6 @@ struct AppData: Codable, Equatable {
         receipts = try c.decode([Receipt].self, forKey: .receipts)
         settings = try c.decodeIfPresent(BudgetSettings.self, forKey: .settings) ?? BudgetSettings()
         shopping = try c.decodeIfPresent([ShoppingItem].self, forKey: .shopping) ?? []
-        learned = try c.decodeIfPresent([String: Category].self, forKey: .learned) ?? [:]
+        learned = try c.decodeIfPresent([String: FoodCategory].self, forKey: .learned) ?? [:]
     }
 }

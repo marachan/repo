@@ -12,7 +12,7 @@ extension Calendar {
 struct WeekSummary {
     var start: Date
     var receipts: [Receipt]
-    var byCategory: [Category: Int]
+    var byCategory: [FoodCategory: Int]
     var byStore: [String: Int]
     /// 予算の対象になる金額。
     var spent: Int
@@ -37,7 +37,7 @@ struct Budget {
     func summary(weekStarting start: Date, receipts: [Receipt]) -> WeekSummary {
         let end = week(1, from: start)
         let inWeek = receipts.filter { $0.date >= start && $0.date < end }.sorted { $0.date > $1.date }
-        var byCategory: [Category: Int] = [:]
+        var byCategory: [FoodCategory: Int] = [:]
         var byStore: [String: Int] = [:]
         var excluded = 0
         for receipt in inWeek {

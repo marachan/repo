@@ -4,7 +4,7 @@ import Vision
 
 /// 写真からレシートを読み取る。すべて端末の中で処理し、通信はしない。
 enum ReceiptReader {
-    static func read(_ images: [UIImage], learned: [String: Category]) async throws -> Receipt {
+    static func read(_ images: [UIImage], learned: [String: FoodCategory]) async throws -> Receipt {
         var rows: [String] = []
         for image in images { rows += try await recognize(image) }
 
@@ -45,7 +45,7 @@ enum FoodAI {
         case meat, fish, vegetableOrFruit, dairyOrEgg, riceBreadNoodle, tofuNattoFishcake
         case preparedOrFrozenMeal, seasoningOrOil, snack, drink, householdGoods, unknown
 
-        var category: Category? {
+        var category: FoodCategory? {
             switch self {
             case .meat: .meat
             case .fish: .fish
@@ -65,7 +65,7 @@ enum FoodAI {
 
     static var isAvailable: Bool { SystemLanguageModel.default.isAvailable }
 
-    static func classify(_ name: String) async -> Category? {
+    static func classify(_ name: String) async -> FoodCategory? {
         guard isAvailable else { return nil }
         let session = LanguageModelSession(
             instructions: "日本のスーパーのレシートに印字された商品名を分類します。省略された名前もあります。判断できなければ unknown を選びます。")

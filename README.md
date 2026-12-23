@@ -51,7 +51,7 @@ Mac も有料の開発者登録も使いません。GitHub Actions がアプリ�
 
 無料の署名は7日で切れます。更新には自分の Apple ID と iPhone への接続が必要なので、GitHub ではなく自宅の Windows が行います。
 
-1. **AltServer を Windows と同時に起動する。** `Win + R` で `shell:startup` を開き、AltServer のショートカットを入れる
+1. **AltServer を Windows と同時に起動する。** タスクバー右下の AltServer アイコンを押し、「Automatically Launch at Startup」にチェックを入れる
 2. **iPhone で毎日の更新を予約する。** ショートカットアプリの「オートメーション → ＋ → 時刻」で、PC が動いている時間を「毎日」「すぐに実行」に設定し、AltStore の「Refresh All Apps」を選ぶ
 
 更新が通る条件は、PC の電源が入っていて AltServer が動いていることと、iPhone が同じ Wi-Fi につながっていることです。毎日試すので、7日のうち1回でも条件がそろえば期限は延びます。

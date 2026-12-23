@@ -1,0 +1,78 @@
+name: build
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+
+      - name: テスト
+        run: >
+          xcodebuild test -project CopipeKeyboard.xcodeproj -scheme CopipeKeyboard
+          -destination 'platform=iOS Simulator,name=iPhone 17'
+          -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO -quiet
+
+      - name: 画面を撮影
+        run: |
+          xcrun simctl boot "iPhone 17" || true
+          xcrun simctl bootstatus "iPhone 17"
+          xcrun simctl install "iPhone 17" build/sim/Build/Products/Debug-iphonesimulator/CopipeKeyboard.app
+          mkdir -p build/dist
+          shot() {
+            xcrun simctl launch --terminate-running-process "iPhone 17" com.copipekeyboard.app "${@:2}"
+            sleep 8
+            xcrun simctl io "iPhone 17" screenshot "build/$1.png"
+          }
+          shot history -keyboardPreview history
+          shot snippets -keyboardPreview snippets
+          shot app
+
+      - name: IPA を作成
+        run: |
+          scripts/build-ipa.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+          cp build/ipa/CopipeKeyboard.ipa App/Assets.xcassets/AppIcon.appiconset/icon.png build/dist/
+          python3 scripts/make-source.py "$GITHUB_REPOSITORY" "v$VERSION" "$VERSION" "$GITHUB_RUN_NUMBER" \
+            build/dist/CopipeKeyboard.ipa > build/dist/apps.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: build/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: build/*.png
+
+  release:
+    # 既定ブランチに入ったものだけを配布する。
+    if: github.ref_name == github.event.repository.default_branch
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: >
+          gh release create "v1.0.${{ github.run_number }}" dist/*
+          --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v1.0.${{ github.run_number }}" --notes ""
+        env:
+          GH_TOKEN: ${{ github.token }}

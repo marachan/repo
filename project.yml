@@ -19,7 +19,9 @@ targets:
     info:
       path: Generated/App-Info.plist
       properties:
-        CFBundleDisplayName: コピペキーボード
+        # AltStore はこの名前から日本語を除いて Apple に登録するため、英数字にする。
+        # iPhone での表示名は ja.lproj/InfoPlist.strings で決まる。
+        CFBundleDisplayName: CopipeKeyboard
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -36,7 +38,7 @@ targets:
     info:
       path: Generated/Keyboard-Info.plist
       properties:
-        CFBundleDisplayName: コピペ
+        CFBundleDisplayName: Copipe
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

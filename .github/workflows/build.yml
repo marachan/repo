@@ -11,59 +11,52 @@ concurrency:
 permissions:
   contents: read
 
+# Apple Silicon の枠は混雑で割り当てられないことがあるため Intel を使う。
 jobs:
-  build:
-    # Apple Silicon の枠は混雑で割り当てられないことがあるため Intel を使う。
+  test:
     runs-on: macos-26-intel
     timeout-minutes: 60
-    env:
-      VERSION: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - run: xcodegen generate
-
+      - name: Xcode プロジェクトを生成
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
       - name: テスト
         run: >
           xcodebuild test -project CopipeKeyboard.xcodeproj -scheme CopipeKeyboard
           -destination 'platform=iOS Simulator,name=iPhone 17'
           -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO -quiet
 
-      - name: 画面を撮影
+  ipa:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode プロジェクトを生成
         run: |
-          xcrun simctl boot "iPhone 17" || true
-          xcrun simctl bootstatus "iPhone 17"
-          xcrun simctl install "iPhone 17" build/sim/Build/Products/Debug-iphonesimulator/CopipeKeyboard.app
-          mkdir -p build/dist
-          shot() {
-            xcrun simctl launch --terminate-running-process "iPhone 17" com.copipekeyboard.app "${@:2}"
-            sleep 8
-            xcrun simctl io "iPhone 17" screenshot "build/$1.png"
-          }
-          shot history -keyboardPreview history
-          shot snippets -keyboardPreview snippets
-          shot app
-
+          curl -sSLf -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
       - name: IPA を作成
         run: |
           scripts/build-ipa.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+          mkdir -p build/dist
           cp build/ipa/CopipeKeyboard.ipa App/Assets.xcassets/AppIcon.appiconset/icon.png build/dist/
           python3 scripts/make-source.py "$GITHUB_REPOSITORY" "v$VERSION" "$VERSION" "$GITHUB_RUN_NUMBER" \
             build/dist/CopipeKeyboard.ipa > build/dist/apps.json
-
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: build/dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: build/*.png
 
   release:
     # 既定ブランチに入ったものだけを配布する。
     if: github.ref_name == github.event.repository.default_branch
-    needs: build
+    needs: [test, ipa]
     runs-on: ubuntu-latest
     permissions:
       contents: write

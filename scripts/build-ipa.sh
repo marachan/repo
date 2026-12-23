@@ -15,6 +15,10 @@ app=build/ipa/Payload/CopipeKeyboard.app
 
 # 仮署名で App Group の権限を埋め込む。これがないと AltStore が権限の存在に気づけない。
 for target in "$app/PlugIns/Keyboard.appex" "$app"; do
+  # 名前に英数字がないと、AltStore での登録が「invalid characters」で失敗する。
+  name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$target/Info.plist")
+  [[ "$name" =~ ^[A-Za-z0-9]+$ ]] || { echo "英数字ではない名前: $name"; exit 1; }
+  test -f "$target/ja.lproj/InfoPlist.strings"
   codesign --force --sign - --entitlements Shared/AppGroup.entitlements --generate-entitlement-der "$target"
   codesign -d --entitlements - --xml "$target" 2>/dev/null | grep -q group.com.copipekeyboard.shared
 done

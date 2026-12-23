@@ -1,0 +1,48 @@
+name: FamilyNote
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: ja
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  FamilyNote:
+    type: application
+    platform: iOS
+    sources: [App, Core]
+    info:
+      path: Generated/Info.plist
+      properties:
+        # AltStore での登録用に英数字にする。表示名は ja.lproj/InfoPlist.strings で決まる。
+        CFBundleDisplayName: FamilyNote
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSCameraUsageDescription: レシートを撮影して、品目と金額を読み取るために使います。
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.familynote.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  Tests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: FamilyNote
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.familynote.tests
+schemes:
+  FamilyNote:
+    build:
+      targets:
+        FamilyNote: all
+        Tests: [test]
+    test:
+      targets: [Tests]

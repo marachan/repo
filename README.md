@@ -1,3 +1,12 @@
+# 自作 iPhone アプリ
+
+| アプリ | 内容 | 場所 |
+|---|---|---|
+| コピペキーボード | コピー履歴と定型文をタップで貼り付ける | リポジトリ直下 |
+| わが家ノート | レシートを撮って食費を分類・集計する | [`FamilyNote/`](FamilyNote/README.md) |
+
+どちらも同じ手順・同じ AltStore の URL から入れられます。以下はコピペキーボードの説明を兼ねた導入手順です。
+
 # コピペキーボード
 
 コピーした文章の履歴（直近5件）と定型文を、タップで貼り付ける iPhone 用キーボードです。iOS 16 以上。
@@ -60,7 +69,7 @@ Mac も有料の開発者登録も使いません。GitHub Actions がアプリ�
 
 ## 改造する
 
-既定ブランチに push すると、GitHub Actions がテストとビルドを行い、[Releases](https://github.com/marachan/repo/releases) に新しい版を出します。AltStore に更新が表示されるので、そこから入れてください。公開リポジトリなので Actions は無料です。
+既定ブランチに push すると、GitHub Actions が変更のあったアプリだけをテスト・ビルドし、[Releases](https://github.com/marachan/repo/releases) に新しい版を出します。AltStore に更新が表示されるので、そこから入れてください。公開リポジトリなので Actions は無料です。
 
 | 場所 | 内容 |
 |---|---|
@@ -69,6 +78,7 @@ Mac も有料の開発者登録も使いません。GitHub Actions がアプリ�
 | `Keyboard/` | クリップボードの取り込みと文字入力 |
 | `App/` | 定型文の編集と設定の画面 |
 | `scripts/build-ipa.sh` | 未署名 IPA の作成 |
+| `scripts/apps.json` | 配布するアプリの一覧。アプリを増やすときはここに足す |
 
 ## データ
 

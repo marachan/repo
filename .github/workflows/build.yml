@@ -11,9 +11,35 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  VERSION: 1.0.${{ github.run_number }}
+
 # Apple Silicon の枠は混雑で割り当てられないことがあるため Intel を使う。
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.plan.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: plan
+        run: |
+          tag=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')
+          apps=$(python3 scripts/plan.py "$tag")
+          echo "前回: $tag / ビルド対象: $apps"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   test:
+    needs: plan
+    if: needs.plan.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
     runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
@@ -22,36 +48,49 @@ jobs:
         run: |
           curl -sSLf -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          cd "${{ matrix.app.dir }}" && "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
       - name: テスト
-        run: >
-          xcodebuild test -project CopipeKeyboard.xcodeproj -scheme CopipeKeyboard
-          -destination 'platform=iOS Simulator,name=iPhone 17'
-          -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO -quiet
+        working-directory: ${{ matrix.app.dir }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          TEST_RUNNER_SHOTS_DIR="$RUNNER_TEMP/shots" xcodebuild test \
+            -project "${{ matrix.app.scheme }}.xcodeproj" -scheme "${{ matrix.app.scheme }}" \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO -quiet
+      - name: 見本の画面をログに残す
+        if: always()
+        run: |
+          for file in "$RUNNER_TEMP"/shots/*.jpg; do
+            [ -e "$file" ] || continue
+            echo "SHOT $(basename "$file") $(base64 -i "$file" | tr -d '\n')"
+          done
 
   ipa:
+    needs: plan
+    if: needs.plan.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
     runs-on: macos-26-intel
     timeout-minutes: 60
-    env:
-      VERSION: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - name: Xcode プロジェクトを生成
         run: |
           curl -sSLf -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          cd "${{ matrix.app.dir }}" && "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
       - name: IPA を作成
         run: |
-          scripts/build-ipa.sh "$VERSION" "$GITHUB_RUN_NUMBER"
-          mkdir -p build/dist
-          cp build/ipa/CopipeKeyboard.ipa App/Assets.xcassets/AppIcon.appiconset/icon.png build/dist/
-          python3 scripts/make-source.py "$GITHUB_REPOSITORY" "v$VERSION" "$VERSION" "$GITHUB_RUN_NUMBER" \
-            build/dist/CopipeKeyboard.ipa > build/dist/apps.json
+          scripts/build-ipa.sh "${{ matrix.app.dir }}" "${{ matrix.app.scheme }}" "${{ matrix.app.signing }}" \
+            "$VERSION" "$GITHUB_RUN_NUMBER"
+          cd "${{ matrix.app.dir }}"
+          cp App/Assets.xcassets/AppIcon.appiconset/icon.png "build/dist/${{ matrix.app.id }}.png"
       - uses: actions/upload-artifact@v4
         with:
-          name: dist
-          path: build/dist
+          name: dist-${{ matrix.app.id }}
+          path: ${{ matrix.app.dir }}/build/dist
 
   release:
     # 既定ブランチに入ったものだけを配布する。
@@ -61,12 +100,19 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: dist
+          pattern: dist-*
+          merge-multiple: true
           path: dist
-      - run: >
-          gh release create "v1.0.${{ github.run_number }}" dist/*
-          --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v1.0.${{ github.run_number }}" --notes ""
+      - run: |
+          previous=""
+          if [ -n "$(gh release list --limit 1)" ]; then
+            gh release download --pattern apps.json --output previous.json
+            previous=previous.json
+          fi
+          python3 scripts/make-source.py "$GITHUB_REPOSITORY" "$VERSION" "$GITHUB_RUN_NUMBER" dist "$previous" > apps.json
+          gh release create "v$VERSION" dist/* apps.json --target "$GITHUB_SHA" --title "v$VERSION" --notes ""
         env:
           GH_TOKEN: ${{ github.token }}

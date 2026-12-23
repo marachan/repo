@@ -1,0 +1,28 @@
+[
+  {
+    "id": "keyboard",
+    "dir": ".",
+    "scheme": "CopipeKeyboard",
+    "paths": ["App", "Shared", "Keyboard", "Tests", "project.yml"],
+    "signing": "Shared/AppGroup.entitlements",
+    "name": "コピペキーボード",
+    "bundleIdentifier": "com.copipekeyboard.app",
+    "description": "コピー履歴と定型文をタップで貼り付けるキーボード",
+    "minOS": "16.0",
+    "entitlements": ["com.apple.security.application-groups"],
+    "privacy": {}
+  },
+  {
+    "id": "family",
+    "dir": "FamilyNote",
+    "scheme": "FamilyNote",
+    "paths": ["FamilyNote"],
+    "signing": "",
+    "name": "わが家ノート",
+    "bundleIdentifier": "com.familynote.app",
+    "description": "レシートを撮るだけの食費管理と買い物リスト",
+    "minOS": "26.0",
+    "entitlements": [],
+    "privacy": {"NSCameraUsageDescription": "レシートを撮影して、品目と金額を読み取るために使います。"}
+  }
+]

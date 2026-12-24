@@ -101,13 +101,12 @@ struct TrendScreen: View {
             LabeledContent("1人1日あたり", value: (average / max(budget.settings.familySize, 1) / 7).yen)
             LabeledContent("予算内だった週", value: "\(within) / \(weeks.count)週")
         }
-        Section("分類ごとの1週間の平均") { AmountBars(rows: averageByCategory(weeks)) }
+        Section("分類ごとの1週間の平均") { CategoryDonut(title: "1週間", amounts: averageByCategory(weeks)) }
     }
 
-    private func averageByCategory(_ weeks: [WeekSummary]) -> [(name: String, amount: Int)] {
-        FoodCategory.allCases.compactMap { category in
-            let sum = weeks.reduce(0) { $0 + ($1.byCategory[category] ?? 0) }
-            return sum > 0 ? (category.label, sum / weeks.count) : nil
-        }
+    private func averageByCategory(_ weeks: [WeekSummary]) -> [FoodCategory: Int] {
+        var sums: [FoodCategory: Int] = [:]
+        for week in weeks { sums.merge(week.byCategory, uniquingKeysWith: +) }
+        return sums.mapValues { $0 / weeks.count }
     }
 }

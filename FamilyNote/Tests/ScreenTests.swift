@@ -51,6 +51,10 @@ final class ScreenTests: XCTestCase {
         model.update { $0.shopping = [ShoppingItem(name: "卵"), ShoppingItem(name: "食パン", isDone: true)] }
 
         try await snapshot(WeekScreen().environment(model), "week")
+        let amounts: [FoodCategory: Int] = [.meat: 6200, .vegetable: 1900, .fish: 900, .staple: 1600, .dairy: 1200,
+                                            .snack: 800, .drink: 700, .deli: 500, .soy: 300, .other: 200]
+        try await snapshot(List { CategoryDonut(title: "食費", amounts: amounts) }, "donut")
+        try await snapshot(List { CategoryDonut(title: "食費", amounts: amounts) }.environment(\.colorScheme, .dark), "donutdark")
         try await snapshot(TrendScreen().environment(model), "trend")
         try await snapshot(ShoppingScreen().environment(model), "shopping")
         try await snapshot(SettingsScreen().environment(model), "settings")

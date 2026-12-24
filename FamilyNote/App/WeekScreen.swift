@@ -22,7 +22,7 @@ struct WeekScreen: View {
                 Section { weekPicker(start: start, budget: budget) }
                 Section { overview(week: week, budget: budget) }
                 if !week.byCategory.isEmpty {
-                    Section("何に使ったか") { AmountBars(rows: week.byCategory.map { ($0.key.label, $0.value) }) }
+                    Section("何に使ったか") { CategoryDonut(title: "食費", amounts: week.byCategory) }
                     Section("どこで使ったか") { AmountBars(rows: week.byStore.map { ($0.key, $0.value) }) }
                 }
                 Section("レシート") {

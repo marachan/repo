@@ -31,7 +31,7 @@ enum ReceiptReader {
                 guard let text = observation.topCandidates(1).first?.string else { return nil }
                 let box = observation.boundingBox
                 // Vision は左下が原点なので、上からの位置に直す。
-                return TextFragment(text: text, x: box.minX, midY: 1 - box.midY, height: box.height)
+                return TextFragment(text: text, minX: box.minX, maxX: box.maxX, midY: 1 - box.midY, height: box.height)
             }
             return ReceiptParser.rows(from: fragments)
         }.value

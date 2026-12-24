@@ -66,7 +66,7 @@ struct Budget {
         let listed = Set(shopping.map { FoodClassifier.key(for: $0.name) })
         var found: [String: (count: Int, latest: LineItem)] = [:]
         for receipt in receipts.filter({ $0.date >= since }).sorted(by: { $0.date < $1.date }) {
-            for item in receipt.items where item.name != "レジ袋" {
+            for item in receipt.items where !item.name.contains("レジ袋") {
                 let key = FoodClassifier.key(for: item.name)
                 found[key] = ((found[key]?.count ?? 0) + 1, item)
             }

@@ -67,7 +67,7 @@ struct ReceiptEditor: View {
     private var stores: [String] {
         let used = model.data.receipts.sorted { $0.date > $1.date }.map(\.store).filter { !$0.isEmpty }
         var seen = Set<String>()
-        return Array((used + ["肉のハナマサ", "まいばすけっと"]).filter { seen.insert($0).inserted }.prefix(12))
+        return Array((used + ["まいばすけっと", "肉のハナマサ", "業務スーパー"]).filter { seen.insert($0).inserted }.prefix(12))
     }
 
     private var difference: String {

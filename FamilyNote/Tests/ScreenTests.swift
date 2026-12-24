@@ -8,21 +8,27 @@ final class ScreenTests: XCTestCase {
     func testReadsRenderedReceipt() async throws {
         let left = ["まいばすけっと", "2026年12月20日(日) 18:05", "おいしい牛乳", "国産豚こま切", "きぬ豆腐", "小計", "外税8%", "合計"]
         let right = ["", "", "¥258", "¥498", "¥98", "¥854", "¥68", "¥922"]
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 1000)).image { context in
-            UIColor.white.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 900, height: 1000))
-            let font: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 44)]
-            for (index, text) in left.enumerated() {
-                let y = 60 + CGFloat(index) * 110
-                (text as NSString).draw(at: CGPoint(x: 60, y: y), withAttributes: font)
-                (right[index] as NSString).draw(at: CGPoint(x: 700, y: y), withAttributes: font)
+        // まっすぐな紙と、少し傾いた紙。
+        for degrees in [0.0, -2.0] {
+            let image = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 1000)).image { context in
+                UIColor.white.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 900, height: 1000))
+                context.cgContext.translateBy(x: 450, y: 500)
+                context.cgContext.rotate(by: degrees * .pi / 180)
+                context.cgContext.translateBy(x: -450, y: -500)
+                let font: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 44)]
+                for (index, text) in left.enumerated() {
+                    let y = 60 + CGFloat(index) * 110
+                    (text as NSString).draw(at: CGPoint(x: 60, y: y), withAttributes: font)
+                    (right[index] as NSString).draw(at: CGPoint(x: 700, y: y), withAttributes: font)
+                }
             }
+            let receipt = try await ReceiptReader.read([image], learned: [:])
+            print("OCR結果:", receipt.store, receipt.total, receipt.items.map { "\($0.name)=\($0.amount)/\($0.category)" })
+            XCTAssertEqual(receipt.total, 922)
+            XCTAssertEqual(receipt.items.map(\.amount), [258, 498, 98])
+            XCTAssertEqual(receipt.items.map(\.category), [.dairy, .meat, .soy])
         }
-        let receipt = try await ReceiptReader.read([image], learned: [:])
-        print("OCR結果:", receipt.store, receipt.total, receipt.items.map { "\($0.name)=\($0.amount)/\($0.category)" })
-        XCTAssertEqual(receipt.total, 922)
-        XCTAssertEqual(receipt.items.map(\.amount), [258, 498, 98])
-        XCTAssertEqual(receipt.items.map(\.category), [.dairy, .meat, .soy])
     }
 
     /// 見本のデータで各画面を描画する。SHOTS_DIR があれば画像を残す。

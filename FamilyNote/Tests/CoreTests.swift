@@ -77,12 +77,101 @@ final class CoreTests: XCTestCase {
 
     func testRowsJoinNameAndPrice() {
         let fragments = [
-            TextFragment(text: "¥198", x: 0.8, midY: 0.101, height: 0.02),
-            TextFragment(text: "¥258", x: 0.8, midY: 0.131, height: 0.02),
-            TextFragment(text: "牛乳", x: 0.1, midY: 0.133, height: 0.02),
-            TextFragment(text: "納豆", x: 0.1, midY: 0.103, height: 0.02),
+            TextFragment(text: "¥198", minX: 0.8, maxX: 0.95, midY: 0.101, height: 0.02),
+            TextFragment(text: "¥258", minX: 0.8, maxX: 0.95, midY: 0.131, height: 0.02),
+            TextFragment(text: "牛乳", minX: 0.1, maxX: 0.25, midY: 0.133, height: 0.02),
+            TextFragment(text: "納豆", minX: 0.1, maxX: 0.25, midY: 0.103, height: 0.02),
         ]
         XCTAssertEqual(ReceiptParser.rows(from: fragments), ["納豆 ¥198", "牛乳 ¥258"])
+    }
+
+    /// よく使う3店の書式。品目と番号は架空。
+    func testGyomuSuperFormat() {
+        let r = parse("""
+            登録番号 T4140001022100
+            TEL０３－００００－００００
+            2026年12月18日(金)12:00 #000001
+            000031HG 000031HG
+            1234
+            ※ 0205 乾燥ひじき ¥378
+            P4900000000001
+            ※ 0304 絹豆腐 ¥84
+            P4900000000002
+            ( 2個 x @42)
+            ※ 0308 ムキ玉葱 ¥1,189
+            P4900000000003
+            小計 ¥1,651
+            消費税8% 8% ¥132
+            買上点数 4点
+            合言十 ¥1, 783
+            (税率 8%対象額 ¥1,783)
+            クレジット¥1, 783
+            """)
+        XCTAssertEqual(r.store, "業務スーパー")
+        XCTAssertEqual(r.date, day(2026, 12, 18))
+        XCTAssertEqual(r.total, 1783)
+        XCTAssertEqual(r.items, [.init(name: "乾燥ひじき", amount: 378), .init(name: "絹豆腐", amount: 84),
+                                 .init(name: "ムキ玉葱", amount: 1189)])
+    }
+
+    func testHanamasaFormat() {
+        let r = parse("""
+            登録番号 T7010401074305
+            2026年12月19日(土)11:00 #000002
+            3052
+            外8 0010 トマト (バラ) ¥90
+            外8 0070 豚小間切肉 ¥1,567
+            外8 0080 国産若鶏骨付きモ ¥796
+            ( 2個 x @398)
+            小計 ¥2,453
+            (外税8%対象額 ¥2,453)
+            ★外税額 8% ¥196
+            合計 ¥2, 649
+            """)
+        XCTAssertEqual(r.store, "肉のハナマサ")
+        XCTAssertEqual(r.total, 2649)
+        XCTAssertEqual(r.items, [.init(name: "トマト (バラ)", amount: 90), .init(name: "豚小間切肉", amount: 1567),
+                                 .init(name: "国産若鶏骨付きモ", amount: 796)])
+    }
+
+    func testMyBasketFormat() {
+        let r = parse("""
+            領収証
+            登録番号 T1040001064592
+            レジ0102 2026/12/18(金) 18:00
+            取0001 責:000000001
+            ハイボール缶 438
+            (2個 X 単219)
+            チョコ 99※
+            バイオ有料レジ袋M 4
+            グミソーダ 139※ A
+            小 計 ¥680
+            外税 8%対象額 ¥238
+            外税 8% ¥19
+            外税10% ¥44
+            合 計 ¥7143
+            クレジット ¥743
+            お釣り ¥0
+            """)
+        XCTAssertEqual(r.store, "まいばすけっと")
+        XCTAssertEqual(r.date, day(2026, 12, 18))
+        XCTAssertEqual(r.total, 743, "小計と合わない合計は、カードの支払額で補う")
+        XCTAssertEqual(r.items.map(\.amount), [438, 99, 4, 139])
+    }
+
+    func testTiltedRowsStayTogether() {
+        // 右へ行くほど上がる紙。金額は商品名より半行ほど高い位置にある。
+        let names = ["ハイボール缶", "(2個 X 単219)", "チョコ", "ポッキー", "レジ袋", "ココア", "なす"]
+        let prices = ["438", nil, "99※", "219※", "4", "99※", "399※"]
+        var fragments: [TextFragment] = []
+        for (index, name) in names.enumerated() {
+            let y = 0.435 + Double(index) * 0.026
+            fragments.append(TextFragment(text: name, minX: 0.18, maxX: 0.42, midY: y, height: 0.02))
+            if let price = prices[index] {
+                fragments.append(TextFragment(text: price, minX: 0.56, maxX: 0.62, midY: y - 0.013, height: 0.02))
+            }
+        }
+        XCTAssertEqual(ReceiptParser.rows(from: fragments), zip(names, prices).map { [$0, $1].compactMap { $0 }.joined(separator: " ") })
     }
 
     // MARK: 分類
@@ -92,7 +181,7 @@ final class CoreTests: XCTestCase {
             ("おいしい牛乳", .dairy), ("国産豚こま", .meat), ("ﾜｶﾄﾞﾘﾓﾓ 若鶏", .meat), ("塩鮭切身", .fish), ("きぬ豆腐", .soy),
             ("ﾊﾞﾀｰﾛｰﾙ", .staple), ("トマトケチャップ", .seasoning), ("ミニトマト", .vegetable), ("ポテトチップス", .snack),
             ("アイスコーヒー", .drink), ("水菜", .vegetable), ("豆乳", .soy), ("たまご10個", .dairy), ("タマゴ L", .dairy),
-            ("レジ袋", .daily), ("バーモントカレー", .seasoning), ("ABC123", nil),
+            ("レジ袋", .daily), ("バーモントカレー", .seasoning), ("ABC123", nil), ("つぶグミソーダ", .snack), ("味噌", .seasoning),
         ]
         for (name, category) in expected {
             XCTAssertEqual(FoodClassifier.classify(name, learned: [:]), category, name)

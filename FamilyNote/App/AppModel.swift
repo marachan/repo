@@ -12,7 +12,7 @@ final class AppModel {
 
     var budget: Budget { Budget(settings: data.settings) }
 
-    init(file: DataFile = DataFile(url: .applicationSupportDirectory.appending(path: "FamilyNote/data.json"))) {
+    init(file: DataFile = .standard) {
         self.file = file
         do {
             let loaded = try file.load()

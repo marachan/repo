@@ -4,6 +4,12 @@ import Foundation
 struct DataFile {
     let url: URL
 
+    static let standard = DataFile(url: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("FamilyNote/data.json"))
+
+    /// 読むだけで、壊れていても退避しない。
+    func read() throws -> AppData { try Self.decode(Data(contentsOf: url)) }
+
     /// 読めないファイルは上書きせずに退避する。退避したら recovered が true になる。
     func load() throws -> (data: AppData, recovered: Bool) {
         guard FileManager.default.fileExists(atPath: url.path) else { return (AppData(), false) }

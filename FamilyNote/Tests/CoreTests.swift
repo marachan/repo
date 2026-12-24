@@ -246,6 +246,41 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(budget.suggestions(receipts: receipts, shopping: [ShoppingItem(name: "卵")], now: now).map(\.name), ["牛乳"])
     }
 
+    // MARK: LINE に送る文
+
+    func testMorningReport() {
+        var data = AppData()
+        data.settings.weekStart = 6
+        data.receipts = [
+            Receipt(date: day(2026, 12, 18), store: "", total: 10_800, items: [item("肉", 10_000, .meat)]),
+            Receipt(date: day(2026, 12, 20), store: "", total: 1_200, items: [item("キャベツ", 1_200, .vegetable)]),
+        ]
+        // 12/18 は金曜。月曜の朝は4日目で、残りは月〜木の4日。
+        XCTAssertEqual(MorningReport.text(data: data, now: day(2026, 12, 21, hour: 7), calendar: calendar), """
+            【今週の食費】4日目
+            使った額 ¥12,000
+            残り ¥4,000
+
+            ・肉・ハム ¥10,800
+            ・野菜・果物 ¥1,200
+
+            あと4日、1日あたり ¥1,000 使えます。
+            """)
+        data.settings.weeklyBudget = 11_000
+        XCTAssertEqual(MorningReport.text(data: data, now: day(2026, 12, 25, hour: 7), calendar: calendar), """
+            【先週の食費まとめ】
+            使った額 ¥12,000
+            予算を ¥1,000 オーバー
+
+            ・肉・ハム ¥10,800
+            ・野菜・果物 ¥1,200
+
+            今日から新しい週です。予算は ¥11,000 です。
+            """)
+        XCTAssertTrue(MorningReport.text(data: AppData(), now: day(2026, 12, 23), calendar: calendar)
+            .contains("レシートの記録がありません。"))
+    }
+
     // MARK: 保存
 
     func testSaveLoadAndRecovery() throws {

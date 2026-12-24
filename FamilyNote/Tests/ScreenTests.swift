@@ -58,7 +58,22 @@ final class ScreenTests: XCTestCase {
         try await snapshot(TrendScreen().environment(model), "trend")
         try await snapshot(ShoppingScreen().environment(model), "shopping")
         try await snapshot(SettingsScreen().environment(model), "settings")
+        try await snapshot(NavigationStack { LineScreen() }.environment(model), "line")
         try await snapshot(ReceiptEditor(receipt: model.data.receipts[0]).environment(model), "editor")
+    }
+
+    func testLineRequestAndErrors() throws {
+        let request = try LineClient.broadcastRequest("1行目\n\"2行目\"", token: "abc")
+        XCTAssertEqual(request.url?.absoluteString, "https://api.line.me/v2/bot/message/broadcast")
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer abc")
+        let body = try JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? NSDictionary
+        XCTAssertEqual(body, ["messages": [["type": "text", "text": "1行目\n\"2行目\""]]])
+
+        XCTAssertNil(LineClient.failure(status: 200, body: Data()))
+        XCTAssertEqual(LineClient.failure(status: 401, body: Data()), .invalidToken)
+        XCTAssertEqual(LineClient.failure(status: 429, body: Data()), .limitReached)
+        XCTAssertEqual(LineClient.failure(status: 400, body: Data(#"{"message":"bad"}"#.utf8)), .other(400, "bad"))
     }
 
     private func snapshot(_ view: some View, _ name: String) async throws {

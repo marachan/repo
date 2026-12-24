@@ -20,6 +20,11 @@ struct SettingsScreen: View {
                     Toggle("日用品も予算に含める", isOn: setting(\.includesDaily))
                 }
                 Section {
+                    NavigationLink("LINE に送る") { LineScreen() }
+                } footer: {
+                    Text("毎朝、今週の食費を家族の LINE に送れます。")
+                }
+                Section {
                     Button("バックアップを書き出す") { exportBackup() }
                     Button("バックアップから戻す") { showsImporter = true }
                 } header: {
